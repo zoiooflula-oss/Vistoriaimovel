@@ -114,13 +114,13 @@ O wizard salva como **rascunho a cada etapa** (persistência incremental), evita
 
 ### 6.3 Exportação
 
-`ExportImport.exportar()` → lê todas as tabelas → escreve `manifest.json` (versão do formato, data, contagens, `appVersion`), `data.json` (Arrays por tabela) e `arquivos/<id>.<ext>` para cada Blob → gera `.zip` com JSZip → download.
+`ExportImport.exportar()` → lê todas as tabelas → escreve `manifest.json` (versão do formato, data, contagens, `appVersion`), `dados/<tabela>.json` (Arrays por tabela) e `arquivos/<tabela>-<id>-<campo>.bin` para cada Blob → gera `.zip` com JSZip → download.
 
 ### 6.4 Importação
 
 `ExportImport.importar(zip)`:
 1. Validar `manifest.json` (versão compatível, estrutura íntegra).
-2. Ler `data.json` e Blobs.
+2. Ler `dados/<tabela>.json` e restaurar os Blobs a partir de `arquivos/`.
 3. Perguntar ao usuário: **Mesclar** ou **Substituir tudo**.
 4. **Mesclar:** para cada registro, se o ID não existe, inserir; se existe, manter o `updatedAt` mais recente; concatenar fotos sem duplicar IDs.
 5. **Substituir:** apagar todas as tabelas e inserir o conteúdo do arquivo.
