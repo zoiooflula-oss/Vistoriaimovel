@@ -18,7 +18,9 @@ export default defineConfig({
         theme_color: '#0f172a',
         background_color: '#f8fafc',
         display: 'standalone',
-        start_url: '/',
+        // Relativo para funcionar tanto na raiz quanto em /Vistoriaimovel/ no GitHub Pages.
+        start_url: './',
+        scope: './',
         icons: [
           {
             src: 'icon.svg',

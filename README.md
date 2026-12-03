@@ -86,7 +86,13 @@ Outra opção sem código: publicar a versão PWA e usar o [PWABuilder](https://
 
 3. O GitHub Actions (`.github/workflows/ci.yml`) roda lint, testes e build a cada push.
 4. O workflow `.github/workflows/apk.yml` gera o APK Android a cada push em `main`.
-5. Para publicar como site (GitHub Pages, Netlify ou Cloudflare Pages), use o build `npm run build` com diretório `dist`.
+5. **Link gratuito para usar o app:** o workflow `.github/workflows/deploy.yml` publica automaticamente em:
+
+   **https://zoiooflula-oss.github.io/Vistoriaimovel/**
+
+   Para ativar uma vez, abra **Settings → Pages → Build and deployment → Source** e selecione **GitHub Actions**. Depois disso, todo push em `main` atualiza o site. O link já vem com HTTPS e permite instalar o app na tela inicial do celular (PWA funciona offline).
+
+   Se preferir outro host gratuito, o build também funciona no Netlify ou Cloudflare Pages apontando para `dist` (comando `npm run build`).
 
 > **Importante:** nunca commite fotos ou dados reais de vistorias. Todo o conteúdo fica no navegador de cada dispositivo; o repositório contém apenas código.
 
