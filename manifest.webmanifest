@@ -1,0 +1,1 @@
+{"name":"Vistoria Fácil","short_name":"Vistoria","description":"Sistema de vistoria de entrada e saída de imóveis alugados","start_url":"./","display":"standalone","background_color":"#f8fafc","theme_color":"#0f172a","lang":"pt-BR","scope":"./","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
