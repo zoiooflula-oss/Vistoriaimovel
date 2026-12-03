@@ -69,7 +69,10 @@ export async function excluirComodo(id: string): Promise<void> {
 }
 
 export async function excluirVistoria(id: string): Promise<void> {
-  await db.transaction('rw', db.vistorias, db.comodos, db.itensComodo, db.fotos, db.assinaturas, async () => {
+  await db.transaction(
+    'rw',
+    [db.vistorias, db.comodos, db.itensComodo, db.fotos, db.assinaturas, db.eventosVistoria],
+    async () => {
     const comodos = await db.comodos.where('vistoriaId').equals(id).toArray()
     for (const comodo of comodos) {
       const itens = await db.itensComodo.where('comodoId').equals(comodo.id).toArray()
@@ -80,6 +83,8 @@ export async function excluirVistoria(id: string): Promise<void> {
     if (comodos.length > 0) await db.comodos.bulkDelete(comodos.map((comodo) => comodo.id))
     const assinaturas = await db.assinaturas.where('vistoriaId').equals(id).toArray()
     if (assinaturas.length > 0) await db.assinaturas.bulkDelete(assinaturas.map((a) => a.id))
+    const eventos = await db.eventosVistoria.where('vistoriaId').equals(id).toArray()
+    if (eventos.length > 0) await db.eventosVistoria.bulkDelete(eventos.map((evento) => evento.id))
     await db.vistorias.delete(id)
   })
 }
@@ -104,6 +109,7 @@ export async function exportarTudo(): Promise<ExportData> {
     itensComodo,
     fotos,
     assinaturas,
+    eventosVistoria,
     config,
   ] = await Promise.all([
     db.imobiliarias.toArray(),
@@ -116,6 +122,7 @@ export async function exportarTudo(): Promise<ExportData> {
     db.itensComodo.toArray(),
     db.fotos.toArray(),
     db.assinaturas.toArray(),
+    db.eventosVistoria.toArray(),
     db.config.toArray(),
   ])
 
@@ -130,6 +137,7 @@ export async function exportarTudo(): Promise<ExportData> {
     itensComodo,
     fotos,
     assinaturas,
+    eventosVistoria,
     config,
   }
 }
@@ -146,6 +154,7 @@ export async function substituirTudo(dados: ExportData): Promise<void> {
     db.itensComodo,
     db.fotos,
     db.assinaturas,
+    db.eventosVistoria,
     db.config,
   ]
 
@@ -162,6 +171,7 @@ export async function substituirTudo(dados: ExportData): Promise<void> {
       db.itensComodo.bulkPut(dados.itensComodo),
       db.fotos.bulkPut(dados.fotos),
       db.assinaturas.bulkPut(dados.assinaturas),
+      db.eventosVistoria.bulkPut(dados.eventosVistoria ?? []),
       db.config.bulkPut(dados.config),
     ])
   })

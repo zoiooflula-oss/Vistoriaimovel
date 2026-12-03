@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   ClipboardPlus,
   Download,
@@ -12,6 +12,7 @@ import { db } from '../db/schema'
 import { buscarTodos, excluirVistoria, getConfig, setConfig } from '../db/repository'
 import { baixarBlob } from '../services/image'
 import { gerarBackup, importarBackup, type ResultadoImportacao } from '../services/exportImport'
+import { retomarVistoria } from '../services/vistoria'
 import { fmtData } from '../utils/format'
 import type { Contrato, Imovel, Vistoria } from '../types'
 
@@ -22,6 +23,7 @@ interface Linha {
 }
 
 export default function Dashboard() {
+  const navigate = useNavigate()
   const [linhas, setLinhas] = useState<Linha[]>([])
   const [filtroTipo, setFiltroTipo] = useState('todos')
   const [filtroStatus, setFiltroStatus] = useState('todos')
@@ -133,6 +135,15 @@ export default function Dashboard() {
     evento.target.value = ''
   }
 
+  async function retomar(id: string) {
+    try {
+      await retomarVistoria(id)
+      navigate(`/vistoria/${id}/editar`)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível retomar a vistoria.')
+    }
+  }
+
   async function remover(id: string) {
     if (!window.confirm('Excluir esta vistoria e todas as fotos associadas?')) return
     await excluirVistoria(id)
@@ -216,6 +227,7 @@ export default function Dashboard() {
           <select className="input max-w-[160px]" value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value)}>
             <option value="todos">Todos os status</option>
             <option value="rascunho">Rascunho</option>
+            <option value="paralisada">Paralisada</option>
             <option value="concluida">Concluída</option>
           </select>
         </div>
@@ -237,8 +249,18 @@ export default function Dashboard() {
                 <span className={`badge ${vistoria.tipo === 'entrada' ? 'bg-emerald-100 text-emerald-700' : 'bg-violet-100 text-violet-700'}`}>
                   {vistoria.tipo === 'entrada' ? 'Entrada' : 'Saída'}
                 </span>
-                <span className={`badge ${vistoria.status === 'concluida' ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-600'}`}>
-                  {vistoria.status === 'concluida' ? 'Concluída' : 'Rascunho'}
+                <span className={`badge ${
+                  vistoria.status === 'concluida'
+                    ? 'bg-brand-100 text-brand-700'
+                    : vistoria.status === 'paralisada'
+                      ? 'bg-orange-100 text-orange-700'
+                      : 'bg-slate-100 text-slate-600'
+                }`}>
+                  {vistoria.status === 'concluida'
+                    ? 'Concluída'
+                    : vistoria.status === 'paralisada'
+                      ? 'Paralisada'
+                      : 'Rascunho'}
                 </span>
               </div>
               <p className="mt-1 text-xs text-slate-500">
@@ -246,6 +268,19 @@ export default function Dashboard() {
               </p>
             </div>
             <div className="flex gap-2">
+              {vistoria.status === 'paralisada' && (
+                <button
+                  className="btn-primary !px-3 !py-1.5 text-xs"
+                  onClick={() => void retomar(vistoria.id)}
+                >
+                  Retomar
+                </button>
+              )}
+              {vistoria.status === 'rascunho' && (
+                <Link className="btn-secondary !px-3 !py-1.5 text-xs" to={`/vistoria/${vistoria.id}/editar`}>
+                  Continuar
+                </Link>
+              )}
               <Link className="btn-secondary !px-3 !py-1.5 text-xs" to={`/vistoria/${vistoria.id}`}>Abrir</Link>
               <button className="btn-secondary !px-2 !py-1.5 text-xs text-red-600" onClick={() => void remover(vistoria.id)}>
                 <Trash2 size={14} />

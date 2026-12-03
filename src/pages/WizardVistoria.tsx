@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, Plus, Trash2 } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, Check, Pause, Plus, Trash2 } from 'lucide-react'
 import RoomChecklist from '../components/RoomChecklist'
 import SignaturePad from '../components/SignaturePad'
 import { TIPOS_COMODO, criarItensParaComodo } from '../db/templates'
@@ -14,7 +14,8 @@ import {
   agora,
   buscarTodos,
 } from '../db/repository'
-import { fmtData, hojeISO } from '../utils/format'
+import { fmtData, hojeISO, paraInputDate } from '../utils/format'
+import { pausarVistoria } from '../services/vistoria'
 import type {
   Assinatura,
   Comodo,
@@ -42,6 +43,7 @@ const PAPEIS: { value: PapelAssinatura; label: string }[] = [
 
 export default function WizardVistoria() {
   const navigate = useNavigate()
+  const { id: vistoriaExistenteId } = useParams()
   const [etapa, setEtapa] = useState(0)
   const [erro, setErro] = useState('')
   const [vistoriaId, setVistoriaId] = useState<string | null>(null)
@@ -59,25 +61,68 @@ export default function WizardVistoria() {
   const [itens, setItens] = useState<ItemComodo[]>([])
   const [fotos, setFotos] = useState<Foto[]>([])
   const [assinaturas, setAssinaturas] = useState<Assinatura[]>([])
+  const [comodoExpandido, setComodoExpandido] = useState<string | null>(null)
+  const [carregando, setCarregando] = useState(Boolean(vistoriaExistenteId))
 
   useEffect(() => {
     void (async () => {
-      const [cs, ims, locs, locs2, imobs, inspetorPadrao] = await Promise.all([
+      const [
+        cs,
+        ims,
+        locs,
+        locs2,
+        imobs,
+        inspetorPadrao,
+        vss,
+        cms,
+        its,
+        fts,
+        ass,
+      ] = await Promise.all([
         buscarTodos<Contrato>('contratos'),
         buscarTodos<Imovel>('imoveis'),
         buscarTodos<Locador>('locadores'),
         buscarTodos<Locatario>('locatarios'),
         buscarTodos<Imobiliaria>('imobiliarias'),
         getConfig('inspetorPadrao', ''),
+        vistoriaExistenteId ? buscarTodos<Vistoria>('vistorias') : Promise.resolve([] as Vistoria[]),
+        vistoriaExistenteId ? buscarTodos<Comodo>('comodos') : Promise.resolve([] as Comodo[]),
+        vistoriaExistenteId ? buscarTodos<ItemComodo>('itensComodo') : Promise.resolve([] as ItemComodo[]),
+        vistoriaExistenteId ? buscarTodos<Foto>('fotos') : Promise.resolve([] as Foto[]),
+        vistoriaExistenteId ? buscarTodos<Assinatura>('assinaturas') : Promise.resolve([] as Assinatura[]),
       ])
+
       setContratos(cs)
       setImoveis(ims)
       setLocadores(locs)
       setLocatarios(locs2)
       setImobiliarias(imobs)
-      setInspetor(inspetorPadrao)
+
+      const existente = vss.find((item) => item.id === vistoriaExistenteId)
+      if (existente) {
+        setVistoriaId(existente.id)
+        setContratoId(existente.contratoId)
+        setTipo(existente.tipo)
+        setData(paraInputDate(existente.data) || hojeISO())
+        setInspetor(existente.inspetor || inspetorPadrao)
+        setObsGerais(existente.observacoesGerais ?? '')
+        setEtapa(Math.min(Math.max(existente.etapaAtual ?? 0, 0), ETAPAS.length - 1))
+        const comodosSalvos = cms
+          .filter((item) => item.vistoriaId === existente.id)
+          .sort((a, b) => a.ordem - b.ordem)
+        const idsComodos = new Set(comodosSalvos.map((item) => item.id))
+        const itensSalvos = its.filter((item) => idsComodos.has(item.comodoId))
+        const idsItens = new Set(itensSalvos.map((item) => item.id))
+        setComodos(comodosSalvos)
+        setItens(itensSalvos)
+        setFotos(fts.filter((item) => idsComodos.has(item.targetId) || idsItens.has(item.targetId)))
+        setAssinaturas(ass.filter((item) => item.vistoriaId === existente.id))
+      } else {
+        setInspetor(inspetorPadrao)
+      }
+      setCarregando(false)
     })()
-  }, [])
+  }, [vistoriaExistenteId])
 
   const contrato = contratos.find((item) => item.id === contratoId)
   const imovel = contrato ? imoveis.find((item) => item.id === contrato.imovelId) : undefined
@@ -103,6 +148,7 @@ export default function WizardVistoria() {
         inspetor,
         status: 'rascunho',
         observacoesGerais: obsGerais,
+        etapaAtual: 0,
         createdAt: atual?.createdAt ?? '',
         updatedAt: '',
       }
@@ -123,14 +169,16 @@ export default function WizardVistoria() {
   }
 
   async function avancar() {
+    const proxima = Math.min(etapa + 1, ETAPAS.length - 1)
     if (etapa === 0) {
       if (!(await prepararVistoria())) return
-    } else if (etapa === 1) {
-      await atualizarVistoria({ inspetor })
-    } else if (etapa === 3) {
-      await atualizarVistoria({ observacoesGerais: obsGerais })
+    } else {
+      const patch: Partial<Vistoria> = { etapaAtual: proxima }
+      if (etapa === 1) patch.inspetor = inspetor
+      if (etapa === 3) patch.observacoesGerais = obsGerais
+      await atualizarVistoria(patch)
     }
-    setEtapa((valor) => Math.min(valor + 1, ETAPAS.length - 1))
+    setEtapa(proxima)
   }
 
   async function adicionarComodo(tipoComodo: TipoComodo) {
@@ -151,6 +199,7 @@ export default function WizardVistoria() {
     for (const item of novosItens) await salvar('itensComodo', item)
     setComodos((lista) => [...lista, salvo])
     setItens((lista) => [...lista, ...novosItens])
+    setComodoExpandido(salvo.id)
   }
 
   async function alterarComodo(id: string, patch: Partial<Comodo>) {
@@ -216,28 +265,67 @@ export default function WizardVistoria() {
       status: 'concluida',
       inspetor,
       observacoesGerais: obsGerais,
+      etapaAtual: ETAPAS.length - 1,
     })
     const contador = Number(await getConfig('vistoriasDesdeBackup', '0')) || 0
     await setConfig('vistoriasDesdeBackup', String(contador + 1))
     navigate(`/vistoria/${vistoriaId}`)
   }
 
-  function voltar() {
-    if (etapa > 0) setEtapa((valor) => valor - 1)
-    else navigate('/')
+  async function pausar() {
+    if (!vistoriaId) return
+    try {
+      await pausarVistoria(vistoriaId, {
+        inspetor,
+        observacoesGerais: obsGerais,
+        etapaAtual: etapa,
+      })
+      navigate('/')
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível pausar a vistoria.')
+    }
+  }
+
+  async function voltar() {
+    if (etapa === 0) {
+      navigate('/')
+      return
+    }
+    const anterior = etapa - 1
+    await atualizarVistoria({ etapaAtual: anterior })
+    setEtapa(anterior)
+  }
+
+  useEffect(() => {
+    if (!comodoExpandido) return
+    document.getElementById(`comodo-${comodoExpandido}`)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    })
+  }, [comodoExpandido])
+
+  if (carregando) {
+    return <div className="card p-8 text-center text-sm text-slate-500">Carregando vistoria...</div>
   }
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Nova vistoria</h1>
+          <h1 className="text-2xl font-bold text-slate-900">
+            {vistoriaExistenteId ? 'Editar vistoria' : 'Nova vistoria'}
+          </h1>
           <p className="mt-1 text-sm text-slate-500">Etapa {etapa + 1} de {ETAPAS.length} — {ETAPAS[etapa]}</p>
         </div>
         {vistoriaId && (
-          <Link to={`/vistoria/${vistoriaId}`} className="btn-secondary text-xs">
-            Salvar e sair
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-secondary text-xs" onClick={() => void pausar()}>
+              <Pause size={15} /> Pausar vistoria
+            </button>
+            <Link to={`/vistoria/${vistoriaId}`} className="btn-secondary text-xs">
+              Salvar e sair
+            </Link>
+          </div>
         )}
       </div>
 
@@ -372,6 +460,10 @@ export default function WizardVistoria() {
                 comodo={comodo}
                 itens={itens.filter((item) => item.comodoId === comodo.id)}
                 fotos={fotos}
+                expandido={comodoExpandido === comodo.id}
+                onToggle={() =>
+                  setComodoExpandido((atual) => (atual === comodo.id ? null : comodo.id))
+                }
                 onComodoChange={(patch) => void alterarComodo(comodo.id, patch)}
                 onItemChange={(itemId, patch) => void alterarItem(itemId, patch)}
                 onRemoverComodo={() => void removerComodo(comodo.id)}
@@ -465,7 +557,7 @@ export default function WizardVistoria() {
       </section>
 
       <div className="mt-6 flex items-center justify-between gap-3">
-        <button className="btn-secondary" onClick={voltar}>
+        <button className="btn-secondary" onClick={() => void voltar()}>
           <ArrowLeft size={16} /> Voltar
         </button>
         {etapa < ETAPAS.length - 1 ? (

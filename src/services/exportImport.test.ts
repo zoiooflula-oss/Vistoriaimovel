@@ -62,6 +62,7 @@ describe('backup (exportar/importar)', () => {
       inspetor: 'João',
       status: 'concluida',
       observacoesGerais: 'Tudo ok',
+      etapaAtual: 5,
       createdAt: timestamp,
       updatedAt: timestamp,
     }

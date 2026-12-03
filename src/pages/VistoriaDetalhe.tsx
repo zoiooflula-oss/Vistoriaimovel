@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Download, FileText, GitCompareArrows, Trash2 } from 'lucide-react'
+import { Download, FileText, GitCompareArrows, Pencil, Play, Trash2 } from 'lucide-react'
 import { buscarTodos, excluirVistoria } from '../db/repository'
 import { labelTipoComodo } from '../db/templates'
 import { baixarBlob, blobParaDataUrl } from '../services/image'
 import { gerarPdfRelatorio } from '../services/pdf'
+import { listarEventos, retomarVistoria } from '../services/vistoria'
 import { fmtData, fmtDataHora } from '../utils/format'
 import type {
   Assinatura,
   Comodo,
   Contrato,
+  EventoVistoria,
   Foto,
   Imobiliaria,
   Imovel,
@@ -30,6 +32,7 @@ interface Dados {
   itens: ItemComodo[]
   fotos: Foto[]
   assinaturas: Assinatura[]
+  eventos: EventoVistoria[]
   todasVistorias: Vistoria[]
 }
 
@@ -94,6 +97,7 @@ export default function VistoriaDetalhe() {
         itens,
         fotos,
         assinaturas: assinaturas.filter((item) => item.vistoriaId === vistoria.id),
+        eventos: await listarEventos(vistoria.id),
         todasVistorias: vistorias,
       })
     })()
@@ -115,6 +119,7 @@ export default function VistoriaDetalhe() {
         itens: dados.itens,
         fotos: dados.fotos,
         assinaturas: dados.assinaturas,
+        eventos: dados.eventos,
       })
       baixarBlob(blob, `relatorio-${dados.vistoria.tipo}-${fmtData(dados.vistoria.data).replace(/\//g, '-')}.pdf`)
     } catch (e) {
@@ -122,6 +127,12 @@ export default function VistoriaDetalhe() {
     } finally {
       setGerando(false)
     }
+  }
+
+  async function retomar() {
+    if (!id) return
+    await retomarVistoria(id)
+    navigate(`/vistoria/${id}/editar`)
   }
 
   async function remover() {
@@ -147,8 +158,18 @@ export default function VistoriaDetalhe() {
             <h1 className="text-2xl font-bold text-slate-900">
               Vistoria de {vistoria.tipo === 'entrada' ? 'entrada' : 'saída'}
             </h1>
-            <span className={`badge ${vistoria.status === 'concluida' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
-              {vistoria.status === 'concluida' ? 'Concluída' : 'Rascunho'}
+            <span className={`badge ${
+              vistoria.status === 'concluida'
+                ? 'bg-emerald-100 text-emerald-700'
+                : vistoria.status === 'paralisada'
+                  ? 'bg-orange-100 text-orange-700'
+                  : 'bg-slate-100 text-slate-600'
+            }`}>
+              {vistoria.status === 'concluida'
+                ? 'Concluída'
+                : vistoria.status === 'paralisada'
+                  ? 'Paralisada'
+                  : 'Rascunho'}
             </span>
           </div>
           <p className="mt-1 text-sm text-slate-500">
@@ -156,6 +177,16 @@ export default function VistoriaDetalhe() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {vistoria.status === 'paralisada' && (
+            <button className="btn-primary" onClick={() => void retomar()}>
+              <Play size={16} /> Retomar
+            </button>
+          )}
+          {vistoria.status !== 'concluida' && (
+            <Link className="btn-secondary" to={`/vistoria/${vistoria.id}/editar`}>
+              <Pencil size={16} /> Editar
+            </Link>
+          )}
           {temPar && (
             <Link className="btn-secondary" to="/comparar">
               <GitCompareArrows size={16} /> Comparar
@@ -171,6 +202,27 @@ export default function VistoriaDetalhe() {
       </div>
 
       {erro && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
+
+      {dados.eventos.length > 0 && (
+        <section className="card mt-6 p-5">
+          <h2 className="text-sm font-semibold text-slate-800">Histórico de pausa e retomada</h2>
+          <ol className="mt-3 space-y-2">
+            {dados.eventos.map((evento) => (
+              <li key={evento.id} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className={`badge ${
+                  evento.tipo === 'pausa'
+                    ? 'bg-orange-100 text-orange-700'
+                    : 'bg-emerald-100 text-emerald-700'
+                }`}>
+                  {evento.tipo === 'pausa' ? 'Paralisada' : 'Retomada'}
+                </span>
+                <span className="text-slate-600">{fmtDataHora(evento.dataHora)}</span>
+                {evento.observacao && <span className="text-xs text-slate-500">— {evento.observacao}</span>}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <section className="card mt-6 p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-800">

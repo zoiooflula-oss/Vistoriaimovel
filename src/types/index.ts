@@ -5,7 +5,7 @@ export interface BaseEntity {
 }
 
 export type TipoVistoria = 'entrada' | 'saida'
-export type StatusVistoria = 'rascunho' | 'concluida'
+export type StatusVistoria = 'rascunho' | 'paralisada' | 'concluida'
 export type EstadoItem = 'bom' | 'regular' | 'danificado'
 export type TipoComodo =
   | 'sala'
@@ -67,6 +67,15 @@ export interface Contrato extends BaseEntity {
   observacoes: string
 }
 
+export type TipoEventoVistoria = 'pausa' | 'retomada'
+
+export interface EventoVistoria extends BaseEntity {
+  vistoriaId: string
+  tipo: TipoEventoVistoria
+  dataHora: string
+  observacao: string
+}
+
 export interface Vistoria extends BaseEntity {
   tipo: TipoVistoria
   contratoId: string
@@ -74,6 +83,7 @@ export interface Vistoria extends BaseEntity {
   inspetor: string
   status: StatusVistoria
   observacoesGerais: string
+  etapaAtual: number
 }
 
 export interface Comodo extends BaseEntity {
@@ -127,6 +137,7 @@ export interface ExportData {
   itensComodo: ItemComodo[]
   fotos: Foto[]
   assinaturas: Assinatura[]
+  eventosVistoria: EventoVistoria[]
   config: Configuracao[]
 }
 
@@ -141,6 +152,7 @@ export const TABELAS = [
   'itensComodo',
   'fotos',
   'assinaturas',
+  'eventosVistoria',
   'config',
 ] as const
 

@@ -13,6 +13,7 @@ describe('exclusão em cascata', () => {
       db.itensComodo.clear(),
       db.fotos.clear(),
       db.assinaturas.clear(),
+      db.eventosVistoria.clear(),
     ])
 
     const vistoria: Vistoria = {
@@ -23,6 +24,7 @@ describe('exclusão em cascata', () => {
       inspetor: 'João',
       status: 'rascunho',
       observacoesGerais: '',
+      etapaAtual: 0,
       createdAt: timestamp,
       updatedAt: timestamp,
     }
@@ -72,6 +74,15 @@ describe('exclusão em cascata', () => {
       createdAt: timestamp,
       updatedAt: timestamp,
     })
+    await db.eventosVistoria.put({
+      id: 'ev1',
+      vistoriaId: 'v1',
+      tipo: 'pausa',
+      dataHora: timestamp,
+      observacao: '',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    })
 
     await excluirVistoria('v1')
 
@@ -80,5 +91,6 @@ describe('exclusão em cascata', () => {
     expect(await db.itensComodo.count()).toBe(0)
     expect(await db.fotos.count()).toBe(0)
     expect(await db.assinaturas.count()).toBe(0)
+    expect(await db.eventosVistoria.count()).toBe(0)
   })
 })

@@ -29,3 +29,12 @@ export function hojeISO(): string {
   const dia = String(agora.getDate()).padStart(2, '0')
   return `${agora.getFullYear()}-${mes}-${dia}`
 }
+
+/** Converte qualquer ISO para o valor de <input type="date"> no fuso local. */
+export function paraInputDate(iso: string): string {
+  const data = paraData(iso)
+  if (!data) return ''
+  const mes = String(data.getMonth() + 1).padStart(2, '0')
+  const dia = String(data.getDate()).padStart(2, '0')
+  return `${data.getFullYear()}-${mes}-${dia}`
+}

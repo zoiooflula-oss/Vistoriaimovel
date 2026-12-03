@@ -15,6 +15,7 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/cadastros" element={<Cadastros />} />
           <Route path="/vistoria/nova" element={<WizardVistoria />} />
+          <Route path="/vistoria/:id/editar" element={<WizardVistoria />} />
           <Route path="/vistoria/:id" element={<VistoriaDetalhe />} />
           <Route path="/comparar" element={<Comparativo />} />
           <Route path="/configuracoes" element={<Configuracoes />} />

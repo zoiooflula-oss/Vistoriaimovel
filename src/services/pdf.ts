@@ -14,6 +14,7 @@ import type {
   Comodo,
   Contrato,
   EstadoItem,
+  EventoVistoria,
   Foto,
   Imobiliaria,
   Imovel,
@@ -38,6 +39,7 @@ export interface DadosRelatorio {
   itens: ItemComodo[]
   fotos: Foto[]
   assinaturas: Assinatura[]
+  eventos: EventoVistoria[]
 }
 
 interface Contexto {
@@ -287,6 +289,20 @@ export async function gerarPdfRelatorio(dados: DadosRelatorio): Promise<Blob> {
   if (dados.contrato.observacoes) {
     escreverTexto(ctx, 'OBSERVAÇÕES DO CONTRATO', { tamanho: 11, negrito: true })
     escreverTexto(ctx, dados.contrato.observacoes, { tamanho: 10 })
+    linha(ctx)
+  }
+
+  if (dados.eventos.length > 0) {
+    escreverTexto(ctx, 'HISTÓRICO DE PAUSA E RETOMADA', { tamanho: 11, negrito: true })
+    const eventosOrdenados = [...dados.eventos].sort((a, b) => a.dataHora.localeCompare(b.dataHora))
+    for (const evento of eventosOrdenados) {
+      const rotulo = evento.tipo === 'pausa' ? 'Paralisada em' : 'Retomada em'
+      escreverTexto(
+        ctx,
+        `${rotulo}: ${dataHoraFormatada(evento.dataHora)}${evento.observacao ? ` — ${evento.observacao}` : ''}`,
+        { tamanho: 9 },
+      )
+    }
     linha(ctx)
   }
 

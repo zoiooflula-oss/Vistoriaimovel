@@ -4,6 +4,7 @@ import type {
   Comodo,
   Configuracao,
   Contrato,
+  EventoVistoria,
   Foto,
   Imobiliaria,
   Imovel,
@@ -24,6 +25,7 @@ class VistoriaDB extends Dexie {
   itensComodo!: EntityTable<ItemComodo, 'id'>
   fotos!: EntityTable<Foto, 'id'>
   assinaturas!: EntityTable<Assinatura, 'id'>
+  eventosVistoria!: EntityTable<EventoVistoria, 'id'>
   config!: EntityTable<Configuracao, 'chave'>
 
   constructor() {
@@ -40,6 +42,9 @@ class VistoriaDB extends Dexie {
       fotos: 'id, createdAt, updatedAt, targetType, targetId, ordem',
       assinaturas: 'id, createdAt, updatedAt, vistoriaId, papel',
       config: 'chave',
+    })
+    this.version(2).stores({
+      eventosVistoria: 'id, vistoriaId, tipo, dataHora, createdAt, updatedAt',
     })
   }
 }
