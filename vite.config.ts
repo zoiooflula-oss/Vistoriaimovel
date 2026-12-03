@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // Caminhos relativos permitem servir o build em qualquer host estático e dentro do WebView do APK.
+  base: './',
   plugins: [
     react(),
     VitePWA({

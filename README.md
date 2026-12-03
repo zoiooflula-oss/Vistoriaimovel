@@ -21,39 +21,72 @@ React + TypeScript + Vite + Tailwind CSS · Dexie (IndexedDB) · JSZip · pdf-li
 
 ## Como executar
 
-Requisitos: **Node.js 20+** e npm.
+Requisitos: **Node.js 24+** e npm (necessário para o Capacitor 9).
 
 ```bash
 npm install
 npm run dev
 ```
 
-Abra o endereço mostrado no terminal. No celular, use a mesma rede Wi-Fi e acesse o IP exibido pelo Vite.
+Abra o endereço mostrado no terminal.
 
 ## Scripts
 
 | Comando | Descrição |
 | --- | --- |
-| `npm run dev` | Servidor de desenvolvimento |
+| `npm run dev` | Servidor de desenvolvimento no PC |
+| `npm run phone` | Servidor na rede local para abrir no celular |
 | `npm run build` | Type-check + build de produção (gera `dist/`) |
 | `npm run preview` | Serve o build localmente |
 | `npm test` | Testes unitários |
 | `npm run lint` | ESLint |
 
+## Como usar no celular
+
+Há três caminhos, do mais rápido ao mais completo:
+
+### 1. Navegador na mesma Wi-Fi (imediato)
+
+```bash
+npm run phone
+```
+
+O Vite mostra a URL da rede (por exemplo `http://192.168.1.10:5173`). Abra essa URL no navegador do celular conectado à mesma Wi-Fi. O app funciona normalmente — cadastros, fotos com a câmera, PDF e backup. Como é HTTP (não HTTPS), o service worker não ativa: não há instalação como app nem funcionamento offline nesse modo.
+
+### 2. PWA instalável (recomendado)
+
+Publique o build em um host HTTPS estático (GitHub Pages, Netlify ou Cloudflare Pages) apontando para `dist/`. No celular, abra a URL e use **Adicionar à tela inicial**. O app passa a abrir como um aplicativo e funciona offline (o service worker é gerado automaticamente pelo `vite-plugin-pwa`).
+
+> O build usa caminhos relativos (`base: './'`) e `HashRouter`, então funciona tanto na raiz quanto em subpastas, sem exigir redirecionamento do servidor.
+
+### 3. APK Android (via GitHub Actions)
+
+Não é preciso ter Android Studio na sua máquina. A cada push em `main` (ou ao disparar manualmente o workflow **Build Android APK**), o GitHub compila o APK e disponibiliza o arquivo `vistoria-facil-apk` em **Actions → última execução → Artifacts**. Baixe, extraia o `.zip` e instale o `app-debug.apk` no celular (é preciso permitir "instalar apps de fontes desconhecidas").
+
+Se preferir gerar localmente, instale JDK 21 + Android SDK e rode:
+
+```bash
+npm run build
+npx cap add android
+npx cap sync android
+cd android && ./gradlew assembleDebug
+```
+
+Outra opção sem código: publicar a versão PWA e usar o [PWABuilder](https://www.pwabuilder.com/) para gerar um APK a partir da URL.
+
 ## Publicando no GitHub
 
-1. Crie um repositório vazio no GitHub.
-2. No diretório do projeto:
+1. Repositório deste projeto: `https://github.com/zoiooflula-oss/Vistoriaimovel.git`.
+2. Em um clone local:
 
    ```bash
-   git remote add origin https://github.com/SEU-USUARIO/SEU-REPO.git
+   git remote add origin https://github.com/zoiooflula-oss/Vistoriaimovel.git
    git push -u origin main
    ```
 
 3. O GitHub Actions (`.github/workflows/ci.yml`) roda lint, testes e build a cada push.
-4. Para publicar como site (GitHub Pages):
-   - Em **Settings → Pages**, selecione **GitHub Actions** como fonte, **ou**
-   - use o Netlify/Vercel apontando para o build `npm run build` com diretório `dist`.
+4. O workflow `.github/workflows/apk.yml` gera o APK Android a cada push em `main`.
+5. Para publicar como site (GitHub Pages, Netlify ou Cloudflare Pages), use o build `npm run build` com diretório `dist`.
 
 > **Importante:** nunca commite fotos ou dados reais de vistorias. Todo o conteúdo fica no navegador de cada dispositivo; o repositório contém apenas código.
 
